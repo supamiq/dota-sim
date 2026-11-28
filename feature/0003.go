@@ -46,6 +46,44 @@ func makeNuke(raw float64, dmgType string) func(armor, magicResist float64) floa
 	}
 }
 
+func safeCast(targetHP float64, dmgType string, armor, raw, magicResist float64) (float64, bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("safeCast: перехвачена паника: %v\n", r)
+		}
+	}()
+
+	if targetHP <= 0 {
+		panic("каст по мёртвой цели")
+	}
+
+	nuke := makeNuke(raw, dmgType)
+	return nuke(armor, magicResist), true
+}
+
+func withBattleLog(name string, cast func() float64) float64 {
+	damage := cast()
+
+	defer fmt.Printf("\nЗавершение каста: %s", name)
+	fmt.Printf("\nНачало каста: %s\n", name)
+
+	defer func() { fmt.Printf("%s, %.2f", name, damage) }()
+
+	return damage
+}
+
+func Dota(armor, magicResist float64) {
+	fingerOfDeath := makeNuke(500, "magical")
+	meatHook := makeNuke(90, "pure")
+
+	withBattleLog("Meat Hook", func() float64 {
+		withBattleLog("Finger Of Death", func() float64 {
+			return fingerOfDeath(armor, magicResist)
+		})
+		return meatHook(armor, magicResist)
+	})
+}
+
 func bladeFuryTotal(seconds int, magicResist float64) float64 {
 	if seconds <= 0 {
 		return 0
@@ -57,6 +95,7 @@ func bladeFuryTotal2(seconds int, magicResist float64) float64 {
 	return dealMagicalDamage(85, magicResist) * float64(seconds)
 }
 func main() {
+	Dota(0.0, 0.25)
 	k10 := dealMagicalDamage(85, 0.25)
 	fmt.Printf("k10: %.2f\n", k10)
 
