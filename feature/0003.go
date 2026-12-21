@@ -5,40 +5,52 @@ import (
 	"math"
 )
 
-func armorReduction(armor float64) float64 {
-	return (0.06 * armor) / (1 + 0.06*math.Abs(armor))
+type Damage float64
+type Armor float64
+type MagicResistance float64
+type HP float64
+type DamageType int
+
+const (
+	Physical DamageType = iota
+	Magical
+	Pure
+)
+
+func armorReduction(armor Armor) float64 {
+	return (0.06 * float64(armor)) / (1 + 0.06*math.Abs(float64(armor)))
 }
 
-func dealPureDamage(raw float64) float64 {
+func dealPureDamage(raw Damage) Damage {
 	return raw
 }
 
-func dealPhysicalDamage(raw, armor float64) float64 {
+func dealPhysicalDamage(raw Damage, armor Armor) Damage {
 	reduction := armorReduction(armor)
-	return raw * (1 - reduction)
+	return Damage(float64(raw) * (1 - reduction))
 }
 
-func magicResistTotal(base float64, extras ...float64) float64 {
-	damageMultiplier := 1 - base
+func magicResistTotal(base MagicResistance, extras ...MagicResistance) MagicResistance {
+	damageMultiplier := 1 - float64(base)
 
 	for _, resistance := range extras {
-		damageMultiplier *= 1 - resistance
+		damageMultiplier *= 1 - float64(resistance)
 	}
-	return 1 - damageMultiplier
+	return MagicResistance(1 - damageMultiplier)
 }
 
-func dealMagicalDamage(raw, magicResist float64) float64 {
-	return raw * (1 - magicResist)
+func dealMagicalDamage(raw Damage, magicResist MagicResistance) Damage {
+	return Damage(float64(raw) * (1 - float64(magicResist)))
 }
 
-func makeNuke(raw float64, dmgType string) func(armor, magicResist float64) float64 {
-	return func(armor, magicResist float64) float64 {
+func makeNuke(raw Damage, dmgType DamageType) func(Armor, MagicResistance) Damage {
+	return func(armor Armor, magicResist MagicResistance) Damage {
 		switch dmgType {
-		case "physical":
+		case Physical:
 			return dealPhysicalDamage(raw, armor)
-		case "magical":
+		case Magical:
 			return dealMagicalDamage(raw, magicResist)
-		case "pure":
+		case Pure:
 			return dealPureDamage(raw)
 		default:
 			return 0
@@ -46,7 +58,7 @@ func makeNuke(raw float64, dmgType string) func(armor, magicResist float64) floa
 	}
 }
 
-func safeCast(targetHP float64, dmgType string, armor, raw, magicResist float64) (float64, bool) {
+func safeCast(targetHP HP, dmgType DamageType, armor Armor, raw Damage, magicResist MagicResistance) (Damage, bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Printf("safeCast: перехвачена паника: %v\n", r)
@@ -61,41 +73,47 @@ func safeCast(targetHP float64, dmgType string, armor, raw, magicResist float64)
 	return nuke(armor, magicResist), true
 }
 
-func withBattleLog(name string, cast func() float64) float64 {
+func withBattleLog(name string, cast func() Damage) Damage {
 	damage := cast()
 
 	defer fmt.Printf("\nЗавершение каста: %s", name)
 	fmt.Printf("\nНачало каста: %s\n", name)
 
-	defer func() { fmt.Printf("%s, %.2f", name, damage) }()
+	defer func() {
+		fmt.Printf("%s, %.2f", name, damage)
+	}()
 
 	return damage
 }
 
-func Dota(armor, magicResist float64) {
-	fingerOfDeath := makeNuke(500, "magical")
-	meatHook := makeNuke(90, "pure")
+func Dota(armor Armor, magicResist MagicResistance) {
+	fingerOfDeath := makeNuke(500, Magical)
+	meatHook := makeNuke(90, Pure)
 
-	withBattleLog("Meat Hook", func() float64 {
-		withBattleLog("Finger Of Death", func() float64 {
+	withBattleLog("Meat Hook", func() Damage {
+		withBattleLog("Finger Of Death", func() Damage {
 			return fingerOfDeath(armor, magicResist)
 		})
 		return meatHook(armor, magicResist)
 	})
 }
 
-func bladeFuryTotal(seconds int, magicResist float64) float64 {
+func bladeFuryTotal(seconds int, magicResist MagicResistance) Damage {
 	if seconds <= 0 {
 		return 0
 	}
-	bladeFury := makeNuke(85, "magical")
+
+	bladeFury := makeNuke(85, Magical)
 	return bladeFury(0, magicResist) + bladeFuryTotal(seconds-1, magicResist)
 }
-func bladeFuryTotal2(seconds int, magicResist float64) float64 {
-	return dealMagicalDamage(85, magicResist) * float64(seconds)
+
+func bladeFuryTotal2(seconds int, magicResist MagicResistance) Damage {
+	return dealMagicalDamage(85, magicResist) * Damage(seconds)
 }
+
 func main() {
-	Dota(0.0, 0.25)
+	Dota(0, 0.25)
+
 	k10 := dealMagicalDamage(85, 0.25)
 	fmt.Printf("k10: %.2f\n", k10)
 

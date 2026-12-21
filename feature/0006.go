@@ -3,12 +3,13 @@ package main
 import "fmt"
 
 type Hero struct {
-	Name             string
-	PrimaryAttribute string
-	HP               HP
-	Armor            Armor
-	MagicResistance  MagicResistance
-	Ability          Ability
+	Name                string
+	PrimaryAttribute    string
+	HP                  HP
+	Armor               Armor
+	MagicResistance     MagicResistance
+	Ability             Ability
+	BaseMagicResistance MagicResistance
 }
 
 func ss() {
@@ -31,12 +32,13 @@ func ss() {
 	}
 
 	juggernaut := Hero{
-		Name:             "Juggernaut",
-		PrimaryAttribute: "Agility",
-		HP:               420,
-		Armor:            2.3,
-		MagicResistance:  0.25,
-		Ability:          bladeFury,
+		Name:                "Juggernaut",
+		PrimaryAttribute:    "Agility",
+		HP:                  420,
+		Armor:               2.3,
+		MagicResistance:     0.25,
+		BaseMagicResistance: 0.25,
+		Ability:             bladeFury,
 	}
 
 	axe := Hero{
@@ -65,6 +67,15 @@ func ss() {
 		MagicResistance:  0.25,
 	}
 
+	var team = []Hero{
+		pudge,
+		lion,
+		crystalMaiden,
+		axe,
+	}
+	CastFuryAoE(juggernaut, team)
+	fmt.Println(team)
+
 	_ = pudge
 	_ = lion
 	_ = juggernaut
@@ -86,6 +97,11 @@ func ss() {
 	fmt.Printf("k14: %.2f\n", k14)
 
 	fmt.Println(lion.Ability.Describe())
+
+	juggernaut.SetTemporaryMagicResist(0.8)
+	fmt.Println(lion.CastAt(&juggernaut))
+	juggernaut.ResetMagicResist()
+	fmt.Println(juggernaut.MagicResistance)
 }
 
 func (a Ability) Describe() string {

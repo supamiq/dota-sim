@@ -165,6 +165,7 @@ var frostbite = Ability{
 }
 
 func main() {
+	ss()
 	k1 := dealPhysicalDamage(100, 0)
 	fmt.Printf("k1: %.2f\n", k1)
 
@@ -230,5 +231,4 @@ func main() {
 	fmt.Println(bladeFury.Name, bladeFury.Compute(0, 0.25))
 	fmt.Println(cullingBlade.Name, cullingBlade.Compute(0, 0))
 	fmt.Println(frostbite.Name, frostbite.Compute(0, 0.25))
-
 }
